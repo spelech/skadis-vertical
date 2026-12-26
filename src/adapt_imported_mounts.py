@@ -218,49 +218,73 @@ def build_stadia_mount_adapted() -> trimesh.Trimesh:
     return export_both(combined, "stadia_mount_adapted")
 
 
-def build_xbox_elite_adapted() -> trimesh.Trimesh:
-    """Keep 100% of XBOX Elite Skadis V2.stl sculpted cradle with a 2-piece vertical-dovetail backplate.
+def hex_nut_pocket(x: float, y: float, z0: float, z1: float, across_flats: float = 5.75) -> m3d.Manifold:
+    """Hexagonal captive M3 nut pocket extruded along Z in [z0, z1] (5.75 mm AF for DIN 934 M3)."""
+    r_circ = (across_flats / 2.0) / math.cos(math.pi / 6.0)
+    pts = [
+        (r_circ * math.cos(math.radians(60 * i + 30)), r_circ * math.sin(math.radians(60 * i + 30)))
+        for i in range(6)
+    ]
+    return m3d.CrossSection([pts]).extrude(z1 - z0).translate([x, y, z0])
 
-    Outputs xbox_elite_adapted_upright (sitting flat on its original Z = 0 base, zero supports):
-    - Backplate has a vertical 60-deg dovetail pocket (open at bottom, stopped at top) that
-      mates tool-free with the flat-printed skadis_bin_rail_small (68x24 mm horizontal SKADIS rail).
-    - Keeps the exact original 16.85 deg back-wall display tilt with zero unsupported horizontal overhangs.
+
+def build_xbox_elite_adapted() -> trimesh.Trimesh:
+    """Keep 100% of XBOX Elite Skadis V2.stl sculpted cradle with a 2x M3 bolted horizontal-SKADIS backplate.
+
+    Outputs two support-free parts:
+    1. skadis_xbox_backplate (86 x 34 x 9 mm, flat on Z = 0):
+       - Standard horizontal 60-deg SKADIS dovetail channel (2x skadis_h_hook at X = +/-20 mm).
+       - 2x M3 clearance holes at X = +/-34 mm (bolt heads sit flush inside the empty ends of the
+         dovetail channel, zero protrusion behind Z = 0, clamping the entire Z stack in compression).
+    2. xbox_elite_adapted_upright (flat on original Z = 0 base, 0 supports):
+       - Preserves the exact original 16.85 deg back-wall display tilt.
+       - 2x matching M3 clearance holes + flush captive M3 hex nut pockets on the open front side
+         of the rear wall (use 2x M3x12 or M3x16 bolts + M3 hex nuts).
     """
+    bolt_xs = (-34.0, 34.0)
+    bolt_y_cradle = 10.0
+
+    # 1. Separate flat-printed horizontal-SKADIS backplate (Z = 0..9.0, centered at Y = 0)
+    bp = rounded_rect_plate(86.0, 34.0, 9.0, 10.0)
+    bp = bp - h_dovetail_cutter(0.0, 92.0)
+    for bx in bolt_xs:
+        # M3 clearance hole (dia 3.4 mm) + rear counterbore (dia 6.2 mm, Z = -0.5..4.25)
+        hole = m3d.Manifold.cylinder(12.0, 1.7, 1.7, 32).translate([bx, 0.0, -1.0])
+        cbore = m3d.Manifold.cylinder(4.75, 3.1, 3.1, 32).translate([bx, 0.0, -0.5])
+        bp = bp - hole - cbore
+    export_both(bp, "skadis_xbox_backplate")
+
+    # 2. Sculpted Xbox Elite cradle with flat rear mating pad (Z = 9.0..14.0) + 2x M3 holes + hex nut pockets
     raw = trimesh.load(str(ROOT / "STL/imported/XBOX Elite Skadis V2.stl"), force="mesh")
-    # Keep only the main sculpted body (drops the tiny 6-face stray speck)
     comps = sorted(raw.split(only_watertight=False), key=lambda c: len(c.faces), reverse=True)
     raw = comps[0]
 
     # Align measured back-wall normal (0, 0.9570808, -0.28982124) to -Z
-    # In this frame, the SKADIS wall plane is at Z = -40.0 mm and ONLY the 4 old vertical hooks
-    # protrude into Z in [-45.75, -40.0].
     angle_rad = -math.radians(90.0 - 16.847)
     rot = trimesh.transformations.rotation_matrix(angle_rad, [1, 0, 0])
     raw.apply_transform(rot)
-
-    # Shift so Z = -40.0 sits at Z = 9.0, and make backplate 12.0 mm thick to cleanly bury
-    # the shallow 1.5 mm leftover circular recess at the base of the old vertical hook
     raw.apply_translation([0.0, 0.0, 40.0 + 9.0])
     man_xbox = to_manifold(raw)
 
-    # Slice off ONLY the old vertical SKADIS hooks below Z = 9.0 AND the tiny protruding
-    # upper hook loop at Y > 14.0, Z < 18.0 — preserving 100% of the curved stand!
+    # Slice off ONLY the old vertical SKADIS hooks below Z = 9.0 AND the tiny protruding upper hook loop
     keep_box = m3d.Manifold.cube([160.0, 160.0, 140.0], center=False).translate([-80.0, -80.0, 9.0])
     trim_top_loop = m3d.Manifold.cube([160.0, 60.0, 22.0], center=False).translate([-80.0, 14.0, 0.0])
     cradle = (man_xbox ^ keep_box) - trim_top_loop
 
-    # Sleek 86 x 34 x 12 mm backplate with vertical 60-deg dovetail pocket (open at bottom Y=-7,
-    # stopped at Y=+22 so skadis_bin_rail_small seats cleanly with a 5 mm top stop)
-    plate = rounded_rect_plate(86.0, 34.0, 12.0, 10.0).translate([0.0, 10.0, 0.0])
-    combined = plate + cradle - v_dovetail_cutter(-10.0, 22.0, z_base=0.0)
+    # 5.0 mm solid mounting pad on the back of the cradle (Z = 9.0..14.0) matching the 86x34 backplate
+    pad = rounded_rect_plate(86.0, 34.0, 5.0, 10.0).translate([0.0, bolt_y_cradle, 9.0])
+    combined = cradle + pad
+    for bx in bolt_xs:
+        hole = m3d.Manifold.cylinder(12.0, 1.7, 1.7, 32).translate([bx, bolt_y_cradle, 8.0])
+        # Captive M3 hex nut pocket on the inside/front face of the 5 mm pad (Z = 11.4..16.0)
+        nut = hex_nut_pocket(bx, bolt_y_cradle, 11.4, 16.0, across_flats=5.75)
+        combined = combined - hole - nut
     export_both(combined, "xbox_elite_adapted")
 
-    # Rotate back to the original upright print orientation (flat bottom on Z = 0, zero supports)
+    # Rotate back to original upright print orientation (flat bottom on Z = 0, zero supports)
     rot_back = trimesh.transformations.rotation_matrix(-angle_rad, [1, 0, 0])
     upright = combined.transform(rot_back[:3, :])
-    # Measure original flat bottom Z and shift it to Z = 0, then trim any tilted lower backplate corner below Z = 0
     m_up = to_trimesh(upright)
-    # Find largest horizontal bottom face cluster (Z- normal)
     z_down = m_up.face_normals[:, 2] < -0.99
     bottom_z = float(np.median(m_up.triangles_center[z_down, 2]))
     upright = upright.translate([0.0, 0.0, -bottom_z])
