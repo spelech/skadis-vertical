@@ -16,8 +16,11 @@ import math
 from cadgen import build123d as bd
 
 # Horizontal SKADIS slot hook geometry
-HOOK_WIDTH = 14.2               # Fits 15.0 mm wide horizontal slot (0.4 mm/side clearance)
-HOOK_NECK_HEIGHT = 4.4          # Fits 5.0 mm tall horizontal slot (0.6 mm clearance)
+# SKADIS slots are 15.0 x 5.0 mm stadiums (R = 2.5 mm semicircular ends).
+# At y = +/-2.1 mm (4.2 mm tall neck), the stadium chord width is 2*(5.0 + sqrt(2.5^2 - 2.1^2)) = 12.71 mm.
+# 11.0 mm width gives ~0.85 mm per-side clearance for paint & FDM tolerance while still locking sideways.
+HOOK_WIDTH = 11.0               # Fits 15.0 x 5.0 mm stadium slot cleanly at 4.2 mm neck height
+HOOK_NECK_HEIGHT = 4.2          # Fits 5.0 mm tall horizontal slot (0.8 mm vertical clearance)
 HOOK_BOARD_GAP = 5.4            # Clears 5.0 mm thick SKADIS board
 HOOK_LEG_DROP = 6.5             # Downward locking drop behind the board
 HOOK_LEG_THICKNESS = 4.0        # Rear hook leg thickness
