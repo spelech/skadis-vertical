@@ -99,12 +99,15 @@ def make_mx_mechanical_hook() -> bd.Part:
     y_gusset_root = y_arm_root_top - gusset_dist * sa - KB_ARM_THICKNESS * ca
     y_spine_bottom = -BACK_SPINE_DROP
 
+    tip_inner = (x_board_back - leg_t * 0.4 - rise * 0.5, y_top + rise)
+    tip_outer = (x_board_back - leg_t - rise * 0.5, y_top + rise - 0.8)
+
     pts = [
-        # Top of hook neck -> angled upward rear hook -> bottom of hook neck
+        # Top of hook neck -> smooth rounded angled upward rear hook -> bottom of hook neck
         (0.0, y_top),
         (x_board_back, y_top),
-        (x_board_back - leg_t * 0.4 - rise * 0.5, y_top + rise),
-        (x_board_back - leg_t - rise * 0.5, y_top + rise - 0.8),
+        tip_inner,
+        tip_outer,
         (x_board_back, y_bot),
         (0.0, y_bot),
         # Spine down the front face of the SKADIS board
@@ -125,6 +128,12 @@ def make_mx_mechanical_hook() -> bd.Part:
     with bd.BuildSketch() as sk:
         bd.Polygon(pts, align=None)
         round_targets = [
+            # Rear hook smooth glide fillets
+            (x_board_back, y_bot, 2.0),
+            (tip_outer[0], tip_outer[1], 0.75),
+            (tip_inner[0], tip_inner[1], 0.75),
+            (x_board_back, y_top, 0.8),
+            # Front cradle & lip fillets
             (x_lip_inner_top, y_lip_inner_top, 2.0),
             (x_lip_outer_top, y_lip_outer_top, 2.0),
             (x_arm_outer_front, y_arm_outer_front, 3.0),

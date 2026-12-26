@@ -53,7 +53,11 @@ def make_skadis_h_hook_print_ready() -> bd.Part:
     rise = HOOK_LEG_DROP
     leg_t = HOOK_LEG_THICKNESS
 
-    # Single continuous 2D outline (dovetail rail on +X, angled upward rear hook on -X)
+    import math
+
+    # Single continuous 2D outline (dovetail rail on +X, smooth rounded angled rear hook on -X)
+    tip_outer = (x_board_back - leg_t - rise * 0.5, y_top + rise - 0.8)
+    tip_inner = (x_board_back - leg_t * 0.4 - rise * 0.5, y_top + rise)
     pts = [
         (0.0, hy_neck),
         (dt_x, hy_wide),
@@ -61,14 +65,25 @@ def make_skadis_h_hook_print_ready() -> bd.Part:
         (0.0, -hy_neck),
         (0.0, y_bot),
         (x_board_back, y_bot),
-        (x_board_back - leg_t - rise * 0.5, y_top + rise - 0.8),
-        (x_board_back - leg_t * 0.4 - rise * 0.5, y_top + rise),
+        tip_outer,
+        tip_inner,
         (x_board_back, y_top),
         (0.0, y_top),
     ]
 
     with bd.BuildSketch() as sk:
         bd.Polygon(pts, align=None)
+        # Smooth rounded corners on the rear hook so it glides cleanly into the 15x5 mm slot
+        round_targets = [
+            (x_board_back, y_bot, 2.0),
+            (tip_outer[0], tip_outer[1], 0.75),
+            (tip_inner[0], tip_inner[1], 0.75),
+            (x_board_back, y_top, 0.8),
+        ]
+        for tx, ty, rad in round_targets:
+            match = [v for v in sk.vertices() if math.hypot(v.X - tx, v.Y - ty) < 0.2]
+            if match:
+                bd.fillet(match, radius=rad)
 
     body = bd.extrude(sk.sketch, amount=HOOK_WIDTH)
 
