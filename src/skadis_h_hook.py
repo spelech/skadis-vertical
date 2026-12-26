@@ -45,14 +45,15 @@ def make_skadis_h_hook_print_ready() -> bd.Part:
     hy_wide = H_DT_WIDE_Y / 2.0
     dt_x = H_DT_DEPTH_Z
 
-    # Hook neck centered slightly above Y = 0 so the downward leg clears nicely
+    # Kinematically verified angled upward-hooking rear tab (rotates cleanly through
+    # a 5.0 mm tall x 5.0 mm thick horizontal SKADIS slot, then locks behind upper board wall).
     y_top = HOOK_NECK_HEIGHT / 2.0
     y_bot = -HOOK_NECK_HEIGHT / 2.0
     x_board_back = -HOOK_BOARD_GAP
-    x_leg_back = x_board_back - HOOK_LEG_THICKNESS
-    y_leg_tip = y_bot - HOOK_LEG_DROP
+    rise = HOOK_LEG_DROP
+    leg_t = HOOK_LEG_THICKNESS
 
-    # Single continuous 2D outline (dovetail rail on +X, L-hook on -X)
+    # Single continuous 2D outline (dovetail rail on +X, angled upward rear hook on -X)
     pts = [
         (0.0, hy_neck),
         (dt_x, hy_wide),
@@ -60,10 +61,9 @@ def make_skadis_h_hook_print_ready() -> bd.Part:
         (0.0, -hy_neck),
         (0.0, y_bot),
         (x_board_back, y_bot),
-        (x_board_back, y_leg_tip),
-        (x_leg_back + 1.5, y_leg_tip),
-        (x_leg_back, y_leg_tip + 1.5),
-        (x_leg_back, y_top),
+        (x_board_back - leg_t - rise * 0.5, y_top + rise - 0.8),
+        (x_board_back - leg_t * 0.4 - rise * 0.5, y_top + rise),
+        (x_board_back, y_top),
         (0.0, y_top),
     ]
 

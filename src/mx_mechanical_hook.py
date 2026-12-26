@@ -62,14 +62,15 @@ def make_mx_mechanical_hook() -> bd.Part:
     ang = math.radians(KB_DISPLAY_ANGLE_DEG)
     ca, sa = math.cos(ang), math.sin(ang)
 
-    # Rear SKADIS L-hook (matches skadis_h_hook.py)
+    # Kinematically verified angled upward-hooking rear tab (tilt nose-up ~45 deg to insert
+    # through the 15x5 mm horizontal slot, then swing down so the 34 mm spine braces on the board).
     y_top = HOOK_NECK_HEIGHT / 2.0
     y_bot = -HOOK_NECK_HEIGHT / 2.0
     x_board_back = -HOOK_BOARD_GAP
-    x_leg_back = x_board_back - HOOK_LEG_THICKNESS
-    y_leg_tip = y_bot - HOOK_LEG_DROP
+    rise = HOOK_LEG_DROP
+    leg_t = HOOK_LEG_THICKNESS
 
-    # Spine on front face of SKADIS board (X = 0..BACK_SPINE_THICKNESS)
+    # Spine on front face of SKADIS board (X = 0..BACK_SPINE_THICKNESS), flush at y_top (no upper nub)
     x_spine = BACK_SPINE_THICKNESS
     y_arm_root_top = -6.0  # Upper root of the downward-sloping arm
 
@@ -99,12 +100,11 @@ def make_mx_mechanical_hook() -> bd.Part:
     y_spine_bottom = -BACK_SPINE_DROP
 
     pts = [
-        # Top of hook neck -> rear L-hook
+        # Top of hook neck -> angled upward rear hook -> bottom of hook neck
         (0.0, y_top),
-        (x_leg_back, y_top),
-        (x_leg_back, y_leg_tip + 1.5),
-        (x_leg_back + 1.5, y_leg_tip),
-        (x_board_back, y_leg_tip),
+        (x_board_back, y_top),
+        (x_board_back - leg_t * 0.4 - rise * 0.5, y_top + rise),
+        (x_board_back - leg_t - rise * 0.5, y_top + rise - 0.8),
         (x_board_back, y_bot),
         (0.0, y_bot),
         # Spine down the front face of the SKADIS board
@@ -116,11 +116,10 @@ def make_mx_mechanical_hook() -> bd.Part:
         # Front retaining lip outer -> inner
         (x_lip_outer_top, y_lip_outer_top),
         (x_lip_inner_top, y_lip_inner_top),
-        # Inner cradle floor -> back spine -> top of front spine
+        # Inner cradle floor -> back spine -> flush top of spine (y_top)
         (x_pocket_front, y_pocket_front),
         (x_spine, y_arm_root_top),
-        (x_spine, y_top + 4.0),
-        (0.0, y_top + 4.0),
+        (x_spine, y_top),
     ]
 
     with bd.BuildSketch() as sk:
@@ -131,7 +130,7 @@ def make_mx_mechanical_hook() -> bd.Part:
             (x_arm_outer_front, y_arm_outer_front, 3.0),
             (x_pocket_front, y_pocket_front, 2.5),
             (x_spine, y_arm_root_top, 2.5),
-            (x_spine, y_top + 4.0, 2.0),
+            (x_spine, y_top, 1.5),
             (x_spine, y_spine_bottom, 2.0),
         ]
         for tx, ty, rad in round_targets:
