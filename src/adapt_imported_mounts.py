@@ -107,6 +107,44 @@ def h_dovetail_cutter(y_center: float, x_span: float, z_base: float = 0.0) -> m3
     return ext.transform(mat)
 
 
+# Exact vertical bin/accessory-to-rail 60-deg dovetail dimensions matching src/skadis_bin.py
+V_DT_NECK_X = 24.0
+V_DT_DEPTH = 4.0
+V_DT_ANGLE_DEG = 30.0
+V_DT_WIDE_X = V_DT_NECK_X + 2.0 * V_DT_DEPTH * math.tan(math.radians(V_DT_ANGLE_DEG))
+V_DT_CLEARANCE = 0.22
+V_DT_SLOT_Z = V_DT_DEPTH + 0.25
+
+
+def v_dovetail_cutter(y_start: float, y_end: float, z_base: float = 0.0) -> m3d.Manifold:
+    """Vertical 60-deg dovetail pocket along Y in [y_start, y_end] at Z = z_base (mates with skadis_bin_rail_*)."""
+    hx_neck = (V_DT_NECK_X + 2.0 * V_DT_CLEARANCE) / 2.0
+    hx_wide = (V_DT_WIDE_X + 2.0 * V_DT_CLEARANCE) / 2.0
+    z_top = V_DT_SLOT_Z
+
+    # 2D profile in (X, Z)
+    poly = [
+        (-hx_neck, -0.5),
+        (hx_neck, -0.5),
+        (hx_neck, 0.0),
+        (hx_wide, z_top),
+        (-hx_wide, z_top),
+        (-hx_neck, 0.0),
+    ]
+    cs = m3d.CrossSection([poly])
+    ext = cs.extrude(y_end - y_start)
+    # Map (u=X, v=Z, w=Y) -> (u, w + y_start, v + z_base)
+    mat = np.array(
+        [
+            [1.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0, y_start],
+            [0.0, 1.0, 0.0, z_base],
+        ],
+        dtype=np.float64,
+    )
+    return ext.transform(mat)
+
+
 def export_both(man: m3d.Manifold, stem: str) -> trimesh.Trimesh:
     mesh = to_trimesh(man)
     assert mesh.is_watertight, f"{stem}: output mesh is not watertight!"
@@ -181,7 +219,13 @@ def build_stadia_mount_adapted() -> trimesh.Trimesh:
 
 
 def build_xbox_elite_adapted() -> trimesh.Trimesh:
-    """Keep 100% of XBOX Elite Skadis V2.stl sculpted cradle, slice ONLY the old vertical hooks at Z=-40."""
+    """Keep 100% of XBOX Elite Skadis V2.stl sculpted cradle with a 2-piece vertical-dovetail backplate.
+
+    Outputs xbox_elite_adapted_upright (sitting flat on its original Z = 0 base, zero supports):
+    - Backplate has a vertical 60-deg dovetail pocket (open at bottom, stopped at top) that
+      mates tool-free with the flat-printed skadis_bin_rail_small (68x24 mm horizontal SKADIS rail).
+    - Keeps the exact original 16.85 deg back-wall display tilt with zero unsupported horizontal overhangs.
+    """
     raw = trimesh.load(str(ROOT / "STL/imported/XBOX Elite Skadis V2.stl"), force="mesh")
     # Keep only the main sculpted body (drops the tiny 6-face stray speck)
     comps = sorted(raw.split(only_watertight=False), key=lambda c: len(c.faces), reverse=True)
@@ -205,10 +249,24 @@ def build_xbox_elite_adapted() -> trimesh.Trimesh:
     trim_top_loop = m3d.Manifold.cube([160.0, 60.0, 22.0], center=False).translate([-80.0, 14.0, 0.0])
     cradle = (man_xbox ^ keep_box) - trim_top_loop
 
-    # Sleek 86 x 34 x 12 mm horizontal-dovetail SKADIS backplate tucked cleanly behind the rear wall
+    # Sleek 86 x 34 x 12 mm backplate with vertical 60-deg dovetail pocket (open at bottom Y=-7,
+    # stopped at Y=+22 so skadis_bin_rail_small seats cleanly with a 5 mm top stop)
     plate = rounded_rect_plate(86.0, 34.0, 12.0, 10.0).translate([0.0, 10.0, 0.0])
-    combined = plate + cradle - h_dovetail_cutter(10.0, 92.0)
-    return export_both(combined, "xbox_elite_adapted")
+    combined = plate + cradle - v_dovetail_cutter(-10.0, 22.0, z_base=0.0)
+    export_both(combined, "xbox_elite_adapted")
+
+    # Rotate back to the original upright print orientation (flat bottom on Z = 0, zero supports)
+    rot_back = trimesh.transformations.rotation_matrix(-angle_rad, [1, 0, 0])
+    upright = combined.transform(rot_back[:3, :])
+    # Measure original flat bottom Z and shift it to Z = 0, then trim any tilted lower backplate corner below Z = 0
+    m_up = to_trimesh(upright)
+    # Find largest horizontal bottom face cluster (Z- normal)
+    z_down = m_up.face_normals[:, 2] < -0.99
+    bottom_z = float(np.median(m_up.triangles_center[z_down, 2]))
+    upright = upright.translate([0.0, 0.0, -bottom_z])
+    clip_z0 = m3d.Manifold.cube([200.0, 200.0, 200.0], center=False).translate([-100.0, -100.0, 0.0])
+    upright = upright ^ clip_z0
+    return export_both(upright, "xbox_elite_adapted_upright")
 
 
 def main() -> None:
