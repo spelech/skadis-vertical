@@ -31,7 +31,7 @@ Standard IKEA SKÅDIS hooks assume vertical slots (`5 × 15 mm`). Rotating a SK�
 ### Desk, Keyboard & Storage Accessories
 | Part | Source | Notes |
 | --- | --- | --- |
-| **Logitech MX Mechanical Keyboard Hook** | [`src/mx_mechanical_hook.py`](src/mx_mechanical_hook.py) | Single-piece side-printed `20°` downward-angled display hook (`68 mm` reach + `16 mm` front retaining lip) so the keyboard leans back cleanly and shows the full keycap layout. Print 2–3×. |
+| **Logitech MX Mechanical Keyboard Hook** | [`src/mx_mechanical_hook.py`](src/mx_mechanical_hook.py) | Single-piece side-printed `20°` downward-angled display hook (`52 mm` arm + `10.5 mm` front lip matched to the `10 mm` front edge / `132 mm` depth) so the keyboard leans back cleanly and shows the full keycap layout without blocking bottom-row keys. Print 2–3×. |
 | **Modular Slide-Off Storage Bins (Small / Medium / Wide)** | [`src/skadis_bin.py`](src/skadis_bin.py) | 2-piece tool-free interlocking system: upright-printed bin (`80×65×60`, `120×80×80`, `160×90×90 mm`) slides vertically onto a flat-printed horizontal-dovetail rail (`skadis_h_hook` compatible). Lift bins straight off the board to carry to your workbench! |
 
 ### Sim-Racing, Gaming & Audio Mounts

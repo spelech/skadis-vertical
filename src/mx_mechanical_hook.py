@@ -33,15 +33,18 @@ from lib.skadis_hooks import (
     HOOK_WIDTH,
 )
 
-# Display-angle keyboard cradle parameters (Logitech MX Mechanical: 131.55 x 26.10 mm)
-# At 20 deg lean from vertical: back-bottom edge sits ~45 mm from board,
-# front-bottom edge sits ~70 mm from board -> arm length ~68 mm at -20 deg.
+# Display-angle keyboard cradle parameters (measured Logitech MX Mechanical:
+# 10 mm front/bottom edge, ~17 mm top/rear edge, 132 mm front-to-back depth).
+# At 20 deg display lean from vertical:
+#   back-bottom corner sits at X = 132 * sin(20 deg) = 45.1 mm from SKADIS board;
+#   front-bottom corner sits at X = 45.1 + 10 * cos(20 deg) = 54.5 mm from board;
+#   arm length from 6.5 mm spine to inner front lip = (54.5 - 6.5) / cos(20 deg) ~= 51.1 -> 52.0 mm.
 KB_DISPLAY_ANGLE_DEG = 20.0   # Downward slope of arm (= backward display lean of keyboard)
-KB_ARM_LENGTH = 68.0          # Arm length along -20 deg slope from spine to inner front lip
+KB_ARM_LENGTH = 52.0          # Arm length along -20 deg slope from spine to inner front lip
 KB_ARM_THICKNESS = 7.0        # Rigid support arm thickness
-KB_LIP_HEIGHT = 16.0          # Front upward retaining hook height above cradle floor
+KB_LIP_HEIGHT = 10.5          # Matches 10 mm front edge cleanly without hitting bottom-row keycaps
 KB_LIP_THICKNESS = 5.5        # Front retaining lip thickness
-BACK_SPINE_DROP = 36.0        # Spine below slot pressing flat against board face
+BACK_SPINE_DROP = 34.0        # Spine below slot pressing flat against board face
 BACK_SPINE_THICKNESS = 6.5    # Spine thickness on front face of SKADIS board
 
 
