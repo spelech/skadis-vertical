@@ -232,29 +232,32 @@ def build_xbox_elite_adapted() -> trimesh.Trimesh:
     """Keep 100% of XBOX Elite Skadis V2.stl sculpted cradle with a 2x M3 bolted horizontal-SKADIS backplate.
 
     Outputs two support-free parts:
-    1. skadis_xbox_backplate (86 x 34 x 9 mm, flat on Z = 0):
-       - Standard horizontal 60-deg SKADIS dovetail channel (2x skadis_h_hook at X = +/-20 mm).
-       - 2x M3 clearance holes at X = +/-34 mm (bolt heads sit flush inside the empty ends of the
-         dovetail channel, zero protrusion behind Z = 0, clamping the entire Z stack in compression).
+    1. skadis_xbox_backplate (86 x 36 x 9 mm, flat on Z = 0):
+       - Standard horizontal 60-deg SKADIS dovetail channel along Y in [-7.5, +7.5] (100% unobstructed
+         so 2x skadis_h_hook slide freely end-to-end).
+       - 2x captive M3 hex nut pockets on the rear face (Z = 0..3.0) at X = +/-26 mm, Y = +12.5 mm
+         (completely above the dovetail channel, zero interference with hooks, zero rear protrusion).
     2. xbox_elite_adapted_upright (flat on original Z = 0 base, 0 supports):
        - Preserves the exact original 16.85 deg back-wall display tilt.
-       - 2x matching M3 clearance holes + flush captive M3 hex nut pockets on the open front side
-         of the rear wall (use 2x M3x12 or M3x16 bolts + M3 hex nuts).
+       - 2x matching counterbored M3 bolt holes on the open front face of the 5 mm rear pad
+         (insert 2x M3x12 bolts from the front into the captive M3 hex nuts in the backplate).
     """
-    bolt_xs = (-34.0, 34.0)
-    bolt_y_cradle = 10.0
+    bolt_xs = (-26.0, 26.0)
+    bolt_y_bp = 12.5            # Completely above the Y=[-7.5, +7.5] horizontal dovetail channel
+    plate_center_y = 10.0       # Center of the 86x36 mm mounting pad in cradle coordinates
+    bolt_y_cradle = plate_center_y + bolt_y_bp
 
     # 1. Separate flat-printed horizontal-SKADIS backplate (Z = 0..9.0, centered at Y = 0)
-    bp = rounded_rect_plate(86.0, 34.0, 9.0, 10.0)
+    bp = rounded_rect_plate(86.0, 36.0, 9.0, 10.0)
     bp = bp - h_dovetail_cutter(0.0, 92.0)
     for bx in bolt_xs:
-        # M3 clearance hole (dia 3.4 mm) + rear counterbore (dia 6.2 mm, Z = -0.5..4.25)
-        hole = m3d.Manifold.cylinder(12.0, 1.7, 1.7, 32).translate([bx, 0.0, -1.0])
-        cbore = m3d.Manifold.cylinder(4.75, 3.1, 3.1, 32).translate([bx, 0.0, -0.5])
-        bp = bp - hole - cbore
+        # M3 clearance hole (dia 3.4 mm) + rear captive M3 hex nut pocket (Z = -0.5..3.0)
+        hole = m3d.Manifold.cylinder(12.0, 1.7, 1.7, 32).translate([bx, bolt_y_bp, -1.0])
+        nut = hex_nut_pocket(bx, bolt_y_bp, -0.5, 3.0, across_flats=5.75)
+        bp = bp - hole - nut
     export_both(bp, "skadis_xbox_backplate")
 
-    # 2. Sculpted Xbox Elite cradle with flat rear mating pad (Z = 9.0..14.0) + 2x M3 holes + hex nut pockets
+    # 2. Sculpted Xbox Elite cradle with flat rear mating pad (Z = 9.0..14.0) + 2x front-counterbored M3 holes
     raw = trimesh.load(str(ROOT / "STL/imported/XBOX Elite Skadis V2.stl"), force="mesh")
     comps = sorted(raw.split(only_watertight=False), key=lambda c: len(c.faces), reverse=True)
     raw = comps[0]
@@ -271,14 +274,14 @@ def build_xbox_elite_adapted() -> trimesh.Trimesh:
     trim_top_loop = m3d.Manifold.cube([160.0, 60.0, 22.0], center=False).translate([-80.0, 14.0, 0.0])
     cradle = (man_xbox ^ keep_box) - trim_top_loop
 
-    # 5.0 mm solid mounting pad on the back of the cradle (Z = 9.0..14.0) matching the 86x34 backplate
-    pad = rounded_rect_plate(86.0, 34.0, 5.0, 10.0).translate([0.0, bolt_y_cradle, 9.0])
+    # 5.0 mm solid mounting pad on the back of the cradle (Z = 9.0..14.0) matching the 86x36 backplate
+    pad = rounded_rect_plate(86.0, 36.0, 5.0, 10.0).translate([0.0, plate_center_y, 9.0])
     combined = cradle + pad
     for bx in bolt_xs:
         hole = m3d.Manifold.cylinder(12.0, 1.7, 1.7, 32).translate([bx, bolt_y_cradle, 8.0])
-        # Captive M3 hex nut pocket on the inside/front face of the 5 mm pad (Z = 11.4..16.0)
-        nut = hex_nut_pocket(bx, bolt_y_cradle, 11.4, 16.0, across_flats=5.75)
-        combined = combined - hole - nut
+        # Front counterbore (dia 6.2 mm, Z = 11.4..18.0) so M3 bolt head sits flush on open front face
+        cbore = m3d.Manifold.cylinder(6.6, 3.1, 3.1, 32).translate([bx, bolt_y_cradle, 11.4])
+        combined = combined - hole - cbore
     export_both(combined, "xbox_elite_adapted")
 
     # Rotate back to original upright print orientation (flat bottom on Z = 0, zero supports)
