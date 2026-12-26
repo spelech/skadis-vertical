@@ -1,0 +1,14 @@
+/STEP/*
+!/STEP/imported/
+/STL/*
+!/STL/imported/
+/3MF/*
+!/3MF/imported/
+/GLB/*
+!/GLB/imported/
+/DXF/*
+!/DXF/imported/
+/plates/
+/tmp/
+__pycache__/
+*.pyc
